@@ -35,19 +35,11 @@ RUN apt update -y \
     && rm -rf /var/lib/apt/lists/*
 
 # -------------------------
-# Build libxml2
+# Setup Unity first
 # -------------------------
 COPY libxml2/ /libxml2
-WORKDIR /libxml2
-RUN ./autogen.sh --enable-static --disable-shared
-RUN ./configure --enable-static --disable-shared
-RUN make -j$(nproc)
-RUN make install
-
-# -------------------------
-# Setup Unity
-# -------------------------
 WORKDIR /libxml2/unity
+
 RUN curl -LO https://raw.githubusercontent.com/ThrowTheSwitch/Unity/refs/heads/master/src/unity.c \
     && curl -LO https://raw.githubusercontent.com/ThrowTheSwitch/Unity/refs/heads/master/src/unity.h \
     && curl -LO https://raw.githubusercontent.com/ThrowTheSwitch/Unity/refs/heads/master/src/unity_internals.h
@@ -59,14 +51,32 @@ RUN echo "__attribute__((weak)) void tearDown(void) {}\n" >> unity.c
 # Compile Unity object
 RUN gcc -c -fPIC -o unity.o unity.c -I.
 
-
-# Install Mull 14 (for LLVM 14)
-RUN wget https://github.com/mull-project/mull/releases/download/0.26.1/Mull-14-0.26.1-LLVM-14.0-ubuntu-x86_64-22.04.deb -O /tmp/mull.deb && \
-    apt-get install -y /tmp/mull.deb && rm /tmp/mull.deb
-
+# -------------------------
+# Patch Makefile.am BEFORE building
+# -------------------------
+COPY patch_makefile.py /libxml2/
 WORKDIR /libxml2
-RUN make -j$(nproc) check
+RUN python3 patch_makefile.py
+
+# -------------------------
+# Build libxml2 once with patched Makefile.am
+# -------------------------
+RUN ./autogen.sh --enable-static --disable-shared
+RUN ./configure --enable-static --disable-shared
+RUN make -j$(nproc)
+RUN make install
+
+# -------------------------
+# Install Mull 14
+# -------------------------
+RUN wget https://github.com/mull-project/mull/releases/download/0.26.1/Mull-14-0.26.1-LLVM-14.0-ubuntu-x86_64-22.04.deb -O /tmp/mull.deb && \
+    apt-get update && \
+    apt-get install -y /tmp/mull.deb && \
+    rm /tmp/mull.deb && \
+    rm -rf /var/lib/apt/lists/*
+
 # -------------------------
 # Container default
 # -------------------------
+WORKDIR /libxml2
 CMD ["/bin/bash"]
