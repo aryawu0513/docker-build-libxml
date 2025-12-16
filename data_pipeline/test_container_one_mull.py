@@ -270,14 +270,14 @@ includePaths:
 
 
 # ---------- file manipulation helpers ----------
-def copy_results_back(temp_zlib_path, original_zlib_path):
+def copy_results_back(temp_libxml_path, original_libxml_path):
     """Copy mutation testing results back to original directory."""
     print("Copying mutation testing results back to original directory...")
     
     # Copy mull-reports files if directory exists
-    mull_reports_src = os.path.join(temp_zlib_path, 'mull-reports')
+    mull_reports_src = os.path.join(temp_libxml_path, 'mull-reports')
     if os.path.exists(mull_reports_src):
-        mull_reports_dest = os.path.join(original_zlib_path, 'mull-reports')
+        mull_reports_dest = os.path.join(original_libxml_path, 'mull-reports')
         
         # Create destination directory if it doesn't exist
         os.makedirs(mull_reports_dest, exist_ok=True)
